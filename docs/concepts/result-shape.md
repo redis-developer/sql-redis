@@ -7,9 +7,9 @@ Every `Executor.execute()` call returns a `QueryResult` with two attributes: `ro
 `count` is whatever Redis reported for the query: position 0 of a RESP2 array reply, or `total_results` in a RESP3 map reply. Its meaning depends on which command ran (see [FT.SEARCH vs FT.AGGREGATE](search-vs-aggregate.md)):
 
 - **`FT.SEARCH`** (no aggregation): `count` is the **total number of matching documents**, regardless of `LIMIT`. So `count` can be much larger than `len(rows)`, which is what makes it useful for pagination. Both protocols report the same figure.
-- **`FT.AGGREGATE`** (any aggregation, GROUP BY, computed field, date function): `count` is **not the number of rows you got back**, and it is the one value that differs by protocol. With a `GROUP BY`, both protocols report the number of groups before `LIMIT`. Without one, a computed-field projection leaves RESP2 reporting `1` (a placeholder the [Redis docs](https://redis.io/docs/latest/commands/ft.aggregate/) call "not a valid value") while RESP3 reports the real figure. Use `len(rows)` if you want the rows you received.
+- **`FT.AGGREGATE`** (any aggregation, GROUP BY, computed field, date function): `count` is **not the number of rows you got back**, and on older servers it is the one value that differs by protocol. With a `GROUP BY`, both protocols report the number of groups before `LIMIT`. Without one, a computed-field projection on Redis 8.6 and earlier (search module before 8.8.0) leaves RESP2 reporting `1` (a placeholder the [Redis docs](https://redis.io/docs/latest/commands/ft.aggregate/) call "not a valid value") while RESP3 reports the real figure. From Redis 8.8 onwards RESP2 reports the real figure as well, so both protocols agree; this was established by testing server releases, and the Redis docs do not yet record the change. Use `len(rows)` if you want the rows you received.
 
-Neither aggregate value can be derived from the other without changing what `protocol=2` callers already get, so the library reports what Redis sent.
+On the older servers the placeholder cannot be turned into the real figure without changing what `protocol=2` callers already get, so the library reports what Redis sent on every server version.
 
 ## What `rows` looks like
 

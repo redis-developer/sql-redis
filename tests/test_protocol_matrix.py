@@ -128,6 +128,26 @@ def _rows(endpoint, sql, **kwargs) -> tuple[list[dict], int]:
         client.close()
 
 
+# The search module version (as MODULE LIST reports it, major*10000 +
+# minor*100 + patch) from which RESP2 FT.AGGREGATE replies carry the real
+# total rather than the placeholder ``1`` for a pipeline without GROUPBY.
+# Established by probing Redis images: search 8.6.8 (Redis 8.6.6) still sends
+# the placeholder, search 8.8.0 (Redis 8.8.0) sends the total.
+_SEARCH_REAL_RESP2_AGGREGATE_TOTAL = 80800
+
+
+def _search_module_version(endpoint) -> int:
+    client = _client(endpoint)
+    try:
+        modules = client.module_list()
+    finally:
+        client.close()
+    for module in modules:
+        if module["name"] == "search":
+            return int(module["ver"])
+    pytest.fail("the test server has no search module loaded")
+
+
 class TestReplyShapeCanary:
     """The protocols really do send different shapes.
 
@@ -231,26 +251,30 @@ class TestScoreValueType:
 
 
 class TestAggregateCountDivergesByProtocol:
-    """``count`` is protocol-dependent for an FT.AGGREGATE without GROUPBY.
+    """``count`` for an FT.AGGREGATE without GROUPBY depends on the server.
 
-    A computed-field projection produces a LOAD/APPLY-only pipeline, where
-    RESP2 leaves the leading integer at the placeholder the Redis docs call
-    "not a valid value" while RESP3 reports the real figure in
-    ``total_results``. Neither can be derived from the other without changing
-    the protocol=2 output callers already depend on, so both are surfaced as
-    Redis sent them. Documented in docs/concepts/result-shape.md.
+    A computed-field projection produces a LOAD/APPLY-only pipeline. Before
+    Redis 8.8 (search module 8.8.0), RESP2 leaves the leading integer at the
+    placeholder the Redis docs call "not a valid value" while RESP3 reports
+    the real figure in ``total_results``. From 8.8 onwards RESP2 reports the
+    real figure too. The library surfaces both as Redis sent them, rather
+    than rewriting the protocol=2 output callers already depend on.
+    Documented in docs/concepts/result-shape.md.
     """
 
-    def test_placeholder_on_resp2_real_total_on_resp3(self, endpoint, matrix_index):
+    def test_resp2_placeholder_depends_on_search_version(self, endpoint, matrix_index):
         resp2_rows, resp2_count = _rows(endpoint, COMPUTED_SQL, protocol=2)
         resp3_rows, resp3_count = _rows(endpoint, COMPUTED_SQL, protocol=3)
 
         assert len(resp2_rows) == len(resp3_rows) == 4
-        assert resp2_count == 1
         assert resp3_count == 4
+        if _search_module_version(endpoint) >= _SEARCH_REAL_RESP2_AGGREGATE_TOTAL:
+            assert resp2_count == 4
+        else:
+            assert resp2_count == 1
 
     def test_rows_still_match(self, endpoint, matrix_index):
-        """Only the count differs. The rows are identical."""
+        """Whatever the server does with the count, the rows are identical."""
         resp2_rows, _ = _rows(endpoint, COMPUTED_SQL, protocol=2)
         resp3_rows, _ = _rows(endpoint, COMPUTED_SQL, protocol=3)
 
