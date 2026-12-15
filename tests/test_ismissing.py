@@ -340,9 +340,9 @@ class TestIsMissingEdgeCases:
         )
         assert result.count == 2
 
-    def test_raw_ismissing_command_works(self, redis_client, missing_data):
+    def test_raw_ismissing_command_works(self, resp2_client, missing_data):
         """Verify the raw FT.SEARCH ismissing() command works with Redis."""
-        result = redis_client.execute_command(
+        result = resp2_client.execute_command(
             "FT.SEARCH",
             "test_ismissing",
             "ismissing(@email)",
@@ -352,9 +352,9 @@ class TestIsMissingEdgeCases:
         # Should return Bob and Dave (2 docs)
         assert result[0] == 2
 
-    def test_raw_neg_ismissing_command_works(self, redis_client, missing_data):
+    def test_raw_neg_ismissing_command_works(self, resp2_client, missing_data):
         """Verify the raw FT.SEARCH -ismissing() command works with Redis."""
-        result = redis_client.execute_command(
+        result = resp2_client.execute_command(
             "FT.SEARCH",
             "test_ismissing",
             "-ismissing(@email)",

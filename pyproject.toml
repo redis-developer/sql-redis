@@ -4,7 +4,7 @@ name = "sql-redis"
 version = "0.8.0"
 description = "SQL to Redis command translation utility"
 authors = [{ name = "Redis Inc." }]
-requires-python = ">=3.9,<3.14"
+requires-python = ">=3.11,<3.16"
 readme = "README.md"
 license = "MIT"
 keywords = [
@@ -14,15 +14,20 @@ keywords = [
     "query-translation",
 ]
 classifiers = [
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "redis>=5.0.0",
+    # sql-redis sends commands with execute_command and parses the replies
+    # itself, so redis-py's client.ft() helpers (and their version-specific
+    # bugs) do not constrain it. 5.0.1 is the oldest release the test suite
+    # passes on (it added the async aclose() the tests use). The cap holds back
+    # the untested next major.
+    "redis>=5.0.1,<9.0",
     "sqlglot>=26.0.0",
 ]
 
@@ -37,7 +42,7 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "black>=25.1.0,<26",
+    "black>=26.5.0,<27",
     "isort>=5.6.4,<6",
     "mypy>=1.11.0,<2",
     "pytest>=8.0.0,<9",
@@ -62,7 +67,7 @@ docs = [
 default-groups = ["dev"]
 
 [tool.black]
-target-version = ['py39', 'py310', 'py311', 'py312', 'py313']
+target-version = ['py311', 'py312', 'py313', 'py314', 'py315']
 exclude = '''
 (
   | \.egg

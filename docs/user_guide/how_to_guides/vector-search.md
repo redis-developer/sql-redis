@@ -57,7 +57,7 @@ The filter narrows the candidate set; the KNN runs over what survives.
 ## Hybrid fusion (FT.HYBRID)
 
 `hybrid_vector_search()` fuses a full-text query and a vector query into a single
-ranking server-side using Redis `FT.HYBRID` (Redis 8.4+, redis-py >= 7.1.0). Unlike
+ranking server-side using Redis `FT.HYBRID` (Redis 8.4+). Unlike
 pre-filter hybrid search above, both legs are ranked independently and combined with
 reciprocal rank fusion (RRF) or a linear weighting, so strong text matches and strong
 vector matches both surface.

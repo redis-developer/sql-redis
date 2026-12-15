@@ -197,9 +197,9 @@ class TestGeoIntegration:
             redis_client.hset(f"store:{i + 1}", mapping=store)
         return geo_index
 
-    def test_raw_geofilter_works(self, redis_client, geo_data):
+    def test_raw_geofilter_works(self, resp2_client, geo_data):
         """Verify raw GEOFILTER command works with Redis."""
-        result = redis_client.execute_command(
+        result = resp2_client.execute_command(
             "FT.SEARCH",
             "test_geo_stores",
             "*",

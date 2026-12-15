@@ -94,7 +94,7 @@ def hybrid_translator(redis_client: redis.Redis, items_index: str) -> Translator
 def hybrid_executor(redis_client: redis.Redis, items_data: str) -> Executor:
     """Executor against the items index; skips when FT.HYBRID is unavailable."""
     if not _hybrid_supported(redis_client):
-        pytest.skip("FT.HYBRID requires Redis 8.4+ (the test container is 8.0.2)")
+        pytest.skip("FT.HYBRID requires Redis 8.4+")
     registry = SchemaRegistry(redis_client)
     registry.load_all()
     return Executor(redis_client, registry)

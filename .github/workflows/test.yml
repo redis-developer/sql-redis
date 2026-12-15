@@ -8,16 +8,23 @@ on:
   workflow_dispatch:
 
 env:
-  UV_VERSION: "0.7.13"
+  UV_VERSION: "0.13.1"
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
+    name: Python ${{ matrix.python-version }} / redis-py ${{ matrix.redis-py-version }} / ${{ matrix.redis-image }}
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental || false }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # Each leg installs the newest release of that major.
+        redis-py-version: ["7.x", "8.x"]
+        redis-image: ["redis:8.2", "redis:8.4", "redis:latest"]
+        include:
+          - redis-image: "redis:latest"
+            experimental: true
 
     steps:
       - name: Check out repository
@@ -42,10 +49,29 @@ jobs:
         run: |
           uv sync
 
+      - name: Install redis-py ${{ matrix.redis-py-version }}
+        env:
+          REDIS_PY_VERSION: ${{ matrix.redis-py-version }}
+        run: |
+          if [ "$REDIS_PY_VERSION" = "7.x" ]; then
+            uv pip install -U "redis>=7,<8"
+            expected_major=7
+          else
+            uv pip install -U "redis>=8.1,<9"
+            expected_major=8
+          fi
+          installed="$(uv run --no-sync python -c 'import redis; print(redis.__version__)')"
+          echo "Installed redis-py $installed"
+          [ "${installed%%.*}" = "$expected_major" ] || { echo "Expected redis-py $expected_major.x"; exit 1; }
+
       - name: Run tests
+        env:
+          REDIS_IMAGE: ${{ matrix.redis-image }}
+          # Keep the redis-py version installed above; a plain `uv run`
+          # would re-sync it back to the locked version.
+          UV_NO_SYNC: "1"
         run: |
           make test
-
 
   redis-py-compat:
     name: redis-py ${{ matrix.redis-py }}
@@ -53,7 +79,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        redis-py: ["6.3.0", "7.4.0", "8.1.0"]
+        # The test job covers the newest 7.x and 8.x; these add older
+        # releases of the same majors. 8.0.0 is included because its FT parser
+        # bug (redis-py#4107) sits in client.ft(), which sql-redis bypasses.
+        redis-py: ["7.4.0", "8.0.0", "8.1.0"]
 
     steps:
       - name: Check out repository

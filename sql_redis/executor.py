@@ -428,8 +428,7 @@ class Executor:
             if translated.command == "FT.HYBRID" and _is_unknown_command(error_msg):
                 raise redis.ResponseError(
                     f"{error_msg}. hybrid_vector_search() translates to FT.HYBRID, "
-                    "which requires Redis 8.4+ (RediSearch with hybrid search) "
-                    "and redis-py >= 7.1.0."
+                    "which requires Redis 8.4+ (RediSearch with hybrid search)."
                 ) from e
             _ismissing_signatures = (
                 "Unknown function",
@@ -508,8 +507,7 @@ class AsyncExecutor:
             if translated.command == "FT.HYBRID" and _is_unknown_command(error_msg):
                 raise redis.ResponseError(
                     f"{error_msg}. hybrid_vector_search() translates to FT.HYBRID, "
-                    "which requires Redis 8.4+ (RediSearch with hybrid search) "
-                    "and redis-py >= 7.1.0."
+                    "which requires Redis 8.4+ (RediSearch with hybrid search)."
                 ) from e
             _ismissing_signatures = (
                 "Unknown function",

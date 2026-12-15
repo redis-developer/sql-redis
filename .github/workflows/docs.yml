@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  UV_VERSION: "0.7.13"
+  UV_VERSION: "0.13.1"
   PYTHON_VERSION: "3.11"
   DISABLE_MKDOCS_2_WARNING: "true"
 

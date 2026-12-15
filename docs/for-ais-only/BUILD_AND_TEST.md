@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Python 3.9 or newer.
+- Python 3.11 or newer.
 - `uv` (https://docs.astral.sh/uv/).
 - Docker. The integration tests use `testcontainers[redis]` to spin up a
   real Redis with the search module on a free port. Without Docker the tests
@@ -62,8 +62,10 @@ uv run --group docs mkdocs build --strict
 
 ## CI gates (target state)
 
-- `make check` (lint + tests) on every PR, across Python 3.9 to 3.13.
-- `pytest -m protocol` against redis-py 6.3.0, 7.4.0 and 8.1.0 (the
+- `make check` (lint + tests) on every PR, across Python 3.11 to 3.15,
+  the newest redis-py 7.x and 8.x, and Redis 8.2, 8.4 and latest
+  (`redis:latest` failures do not block).
+- `pytest -m protocol` against redis-py 7.4.0, 8.0.0 and 8.1.0 (the
   `redis-py-compat` job). Mark any test whose result depends on the RESP
   protocol or the redis-py version with `@pytest.mark.protocol` so it runs
   there.
@@ -99,3 +101,13 @@ uv run pytest tests/test_executor.py tests/test_sql_queries.py -x -vv
 
 The first run pays for the testcontainers Redis startup (a few seconds).
 Subsequent runs in the same session reuse it.
+
+To reproduce a cell of the CI test matrix, set the Redis image with
+`REDIS_IMAGE` and install the redis-py version without letting `uv run`
+re-sync it back to the locked one:
+
+```
+REDIS_IMAGE=redis:8.2 make test
+uv pip install "redis>=8.1,<9" && UV_NO_SYNC=1 make test
+uv sync   # restore the locked redis-py afterwards
+```
