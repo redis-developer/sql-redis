@@ -191,8 +191,9 @@ RESP2_SEARCH_LIMITED = [
 
 # Cells: redis-py 8.1.0, protocol=2 and protocol=3, decode_responses=True,
 # redis:8.4. SELECT price * 2 AS dbl FROM cnt_idx, which translates to
-# FT.AGGREGATE ... APPLY with no GROUPBY. RESP2 sends the placeholder 1 that
-# the Redis docs disclaim as "not a valid value"; RESP3 sends the real count.
+# FT.AGGREGATE ... APPLY with no GROUPBY. RESP2 on Redis 8.6 and earlier sends
+# the placeholder 1 that the Redis docs disclaim as "not a valid value"; RESP3
+# sends the real count.
 # See TestAggregateCountDivergesByProtocol.
 RESP2_AGGREGATE_COMPUTED = [
     1,
@@ -453,18 +454,20 @@ class TestAggregateResp3Map:
 
 
 class TestAggregateCountDivergesByProtocol:
-    """For FT.AGGREGATE, ``count`` is protocol-dependent, and that is accepted.
+    """For FT.AGGREGATE, ``count`` can be protocol-dependent, and that is accepted.
 
-    An aggregate pipeline with no GROUPBY (a computed field, a date function, a
-    geo_distance projection) leaves RESP2's leading integer as the placeholder
-    the Redis docs call "not a valid value", while RESP3's ``total_results``
-    reports the real figure. Measured on Redis 8.4.6: the same SQL over 5
-    documents gives count=1 on RESP2 and count=5 on RESP3.
+    On Redis 8.6 and earlier (search module before 8.8.0), an aggregate pipeline
+    with no GROUPBY (a computed field, a date function, a geo_distance
+    projection) leaves RESP2's leading integer as the placeholder the Redis docs
+    call "not a valid value", while RESP3's ``total_results`` reports the real
+    figure. Measured on Redis 8.4.6: the same SQL over 5 documents gives count=1
+    on RESP2 and count=5 on RESP3. From Redis 8.8 RESP2 sends the real figure
+    too; test_protocol_matrix.py checks both against a live server.
 
-    Neither value can be turned into the other without changing the protocol=2
-    behaviour callers already depend on, so both are surfaced as Redis sent
-    them. This test exists to stop someone "fixing" the difference by deriving
-    count from len(rows), which would silently change RESP2 output.
+    The placeholder cannot be turned into the real figure without changing the
+    protocol=2 behaviour callers already depend on, so both are surfaced as
+    Redis sent them. This test exists to stop someone "fixing" the difference by
+    deriving count from len(rows), which would silently change RESP2 output.
     """
 
     async def test_resp2_reports_the_placeholder(self, execute_reply):
