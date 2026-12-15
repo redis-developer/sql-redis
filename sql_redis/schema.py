@@ -61,6 +61,18 @@ def _attribute_name_and_type(attr: Any) -> tuple[str | None, str | None]:
     return name, ftype
 
 
+def _is_missing_index_error(msg: str) -> bool:
+    """Return True when a lowercased FT.INFO error means the index is absent.
+
+    Older Redis replies "Unknown index name" or "no such index"; newer Redis
+    replies "SEARCH_INDEX_NOT_FOUND Index not found: <name>".
+    """
+    return any(
+        phrase in msg
+        for phrase in ("no such index", "unknown index", "index not found")
+    )
+
+
 def _parse_schema_from_info(info: Any) -> dict[str, str]:
     """Parse field types from an FT.INFO response.
 
@@ -117,7 +129,7 @@ class SchemaRegistry:
             self._schemas[index_name] = schema
         except redis.ResponseError as e:
             msg = str(e).lower()
-            if "no such index" in msg or "unknown index" in msg:
+            if _is_missing_index_error(msg):
                 # Index doesn't exist — remove from cache so the next
                 # get_schema() call retries FT.INFO (transient miss recovery).
                 self._schemas.pop(index_name, None)
@@ -264,7 +276,7 @@ class AsyncSchemaRegistry:
             self._schemas[index_name] = schema
         except redis.ResponseError as e:
             msg = str(e).lower()
-            if "no such index" in msg or "unknown index" in msg:
+            if _is_missing_index_error(msg):
                 # Index doesn't exist — remove from cache so the next
                 # ensure_schema() call retries FT.INFO (transient miss recovery).
                 self._schemas.pop(index_name, None)
