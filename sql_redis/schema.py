@@ -16,6 +16,24 @@ def _decode(value: Any) -> Any:
     return value.decode("utf-8") if isinstance(value, bytes) else value
 
 
+# Substrings, lowercased, that mark a "missing index" error from FT.INFO.
+# Redis 8.12 and later (search module 81201+) reply with the documented code
+# SEARCH_INDEX_NOT_FOUND, e.g. "SEARCH_INDEX_NOT_FOUND Index not found: idx".
+# Older servers reply "Unknown index name" or "<idx>: no such index".
+_MISSING_INDEX_MARKERS = (
+    "search_index_not_found",
+    "index not found",
+    "no such index",
+    "unknown index",
+)
+
+
+def _is_missing_index_error(error: redis.ResponseError) -> bool:
+    """Return True if ``error`` says the requested index does not exist."""
+    msg = str(error).lower()
+    return any(marker in msg for marker in _MISSING_INDEX_MARKERS)
+
+
 def _extract_attributes(info: Any) -> list:
     """Pull the ``attributes`` section out of an FT.INFO reply.
 
@@ -116,8 +134,7 @@ class SchemaRegistry:
             schema = _parse_schema_from_info(info)
             self._schemas[index_name] = schema
         except redis.ResponseError as e:
-            msg = str(e).lower()
-            if "no such index" in msg or "unknown index" in msg:
+            if _is_missing_index_error(e):
                 # Index doesn't exist — remove from cache so the next
                 # get_schema() call retries FT.INFO (transient miss recovery).
                 self._schemas.pop(index_name, None)
@@ -263,8 +280,7 @@ class AsyncSchemaRegistry:
             schema = _parse_schema_from_info(info)
             self._schemas[index_name] = schema
         except redis.ResponseError as e:
-            msg = str(e).lower()
-            if "no such index" in msg or "unknown index" in msg:
+            if _is_missing_index_error(e):
                 # Index doesn't exist — remove from cache so the next
                 # ensure_schema() call retries FT.INFO (transient miss recovery).
                 self._schemas.pop(index_name, None)
