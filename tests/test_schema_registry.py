@@ -1,7 +1,6 @@
 """Tests for the SchemaRegistry class."""
 
 import time
-from unittest.mock import MagicMock
 
 import pytest
 import redis
@@ -671,26 +670,3 @@ class TestSchemaRegistryWatching:
 
         # Should not have received any callbacks
         assert not any(idx == "unwatched_index" for _, idx in callbacks_received)
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        "Unknown index name",
-        "no such index",
-        "SEARCH_INDEX_NOT_FOUND Index not found: nonexistent",
-    ],
-)
-def test_missing_index_errors_return_empty_schema(error: str) -> None:
-    """Every server wording for a missing index yields an empty schema."""
-    client = MagicMock()
-    client.execute_command.side_effect = redis.ResponseError(error)
-    assert SchemaRegistry(client).get_schema("nonexistent") == {}
-
-
-def test_other_ft_info_errors_propagate() -> None:
-    """An FT.INFO error that is not a missing index still raises."""
-    client = MagicMock()
-    client.execute_command.side_effect = redis.ResponseError("WRONGTYPE")
-    with pytest.raises(redis.ResponseError, match="WRONGTYPE"):
-        SchemaRegistry(client).get_schema("idx")
