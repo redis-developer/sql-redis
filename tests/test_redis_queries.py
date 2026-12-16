@@ -2,7 +2,14 @@
 
 import struct
 
+import pytest
 import redis
+
+
+@pytest.fixture(scope="module")
+def redis_client(resp2_client: redis.Redis) -> redis.Redis:
+    """Every test here reads raw replies positionally, so pin RESP2."""
+    return resp2_client
 
 
 def float_vector_to_bytes(vector: list[float]) -> bytes:

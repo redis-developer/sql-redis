@@ -21,7 +21,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.11"
-  UV_VERSION: "0.7.13"
+  UV_VERSION: "0.13.1"
   AUTO_VERSION: "11.3.6"
   RELEASE_BOT_NAME: "github-actions[bot]"
   RELEASE_BOT_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"

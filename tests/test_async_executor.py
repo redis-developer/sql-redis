@@ -7,17 +7,9 @@ import struct
 
 import pytest
 import redis.asyncio as async_redis
-from testcontainers.redis import RedisContainer
 
 from sql_redis.executor import AsyncExecutor, QueryResult
 from sql_redis.schema import AsyncSchemaRegistry
-
-
-@pytest.fixture(scope="module")
-def redis_container():
-    """Start a Redis container for testing."""
-    with RedisContainer("redis:8.0.2") as container:
-        yield container
 
 
 @pytest.fixture

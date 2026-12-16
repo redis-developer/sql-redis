@@ -1,5 +1,6 @@
 """Pytest configuration and fixtures."""
 
+import os
 import struct
 from unittest.mock import AsyncMock, MagicMock
 
@@ -10,15 +11,20 @@ from testcontainers.redis import RedisContainer
 from sql_redis.executor import AsyncExecutor, Executor
 from sql_redis.translator import TranslatedQuery
 
+# Override with REDIS_IMAGE to test against another server version (CI runs a
+# matrix of images).
+REDIS_IMAGE = os.environ.get("REDIS_IMAGE", "redis:8.4")
+
 
 @pytest.fixture(scope="module")
 def redis_container():
     """Create a Redis 8 container for testing.
 
-    Uses 8.4+ so FT.HYBRID (hybrid_vector_search) integration tests can run;
-    older versions cause those tests to skip via a server-capability check.
+    The default image is 8.4+ so FT.HYBRID (hybrid_vector_search) integration
+    tests can run; older images cause those tests to skip via a
+    server-capability check.
     """
-    with RedisContainer(image="redis:8.4") as container:
+    with RedisContainer(image=REDIS_IMAGE) as container:
         yield container
 
 
@@ -28,6 +34,20 @@ def redis_client(redis_container) -> redis.Redis:
     host = redis_container.get_container_host_ip()
     port = redis_container.get_exposed_port(6379)
     client = redis.Redis(host=host, port=int(port), decode_responses=True)
+    yield client
+    client.close()
+
+
+@pytest.fixture(scope="module")
+def resp2_client(redis_container) -> redis.Redis:
+    """Client pinned to RESP2, for tests that index raw command replies.
+
+    redis-py 8 defaults to RESP3, where FT.SEARCH and FT.AGGREGATE reply with
+    maps rather than the flat arrays these tests read positionally.
+    """
+    host = redis_container.get_container_host_ip()
+    port = redis_container.get_exposed_port(6379)
+    client = redis.Redis(host=host, port=int(port), decode_responses=True, protocol=2)
     yield client
     client.close()
 

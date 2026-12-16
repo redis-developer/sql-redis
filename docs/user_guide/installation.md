@@ -12,7 +12,7 @@ Or with `uv`:
 uv add sql-redis
 ```
 
-Python 3.9 or newer is required.
+Python 3.11 or newer is required, with `redis-py` 5.0.1 or newer and below 9.
 
 ## Run Redis with the search module
 

@@ -4,17 +4,9 @@ import struct
 
 import pytest
 import redis
-from testcontainers.redis import RedisContainer
 
 from sql_redis.executor import Executor
 from sql_redis.schema import SchemaRegistry
-
-
-@pytest.fixture(scope="module")
-def redis_container():
-    """Start a Redis container for testing."""
-    with RedisContainer("redis:8.0.2") as container:
-        yield container
 
 
 @pytest.fixture(scope="module")
